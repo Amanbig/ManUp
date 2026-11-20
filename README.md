@@ -16,6 +16,7 @@ ManUp is an open-source, self-hosted Secrets Management platform designed to sec
 - [Official CLI Tool (manup-cli)](#-official-cli-tool-manup-cli)
 - [Quick Start with Docker Compose](#-quick-start-with-docker-compose)
 - [Running Pre-built Registry Images](#-running-pre-built-registry-images)
+- [Kubernetes & Helm Deployment](#-kubernetes--helm-deployment)
 - [Configuration Parameters](#️-configuration-parameters)
 - [Local Development Setup](#️-local-development-setup)
 - [Contributing](#-contributing)
@@ -185,6 +186,48 @@ docker run -d \
   --restart always \
   procoder588/manup:latest
 ```
+
+---
+
+## ☸️ Kubernetes & Helm Deployment
+
+Deploy ManUp to Kubernetes with built-in support for automatic, zero-etcd secret injection into application pods using the official [**manup-k8s**](https://github.com/Amanbig/manup-k8s) suite.
+
+### 1. Install via Helm (with Auto Secret Injector)
+
+```bash
+helm install manup https://github.com/Amanbig/manup-k8s/releases/download/v0.1.1/manup-0.1.1.tgz \
+  --namespace manup --create-namespace \
+  --set injector.enabled=true \
+  --set secrets.masterKey="your_32_character_hexadecimal_key" \
+  --set secrets.jwtSecret="your_jwt_signing_secret_key" \
+  --set secrets.refreshTokenSecret="a_different_jwt_signing_secret_key" \
+  --set secrets.defaultAdminPassword="adminpassword123"
+```
+
+### 2. Auto-Inject Secrets into Any Application
+
+Once installed, annotate any Deployment in your cluster:
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: billing-service
+spec:
+  template:
+    metadata:
+      annotations:
+        manup.io/inject: "true"
+        manup.io/project: "billing"
+        manup.io/env: "production"
+        manup.io/api-key-secret: "manup-api-key"
+        manup.io/mount-path: "/app/secrets"
+```
+
+The Mutating Admission Controller will automatically inject the decrypted `.env` file into an in-memory `tmpfs` volume inside your container.
+
+👉 Full documentation, annotations reference, and Helm options: **[github.com/Amanbig/manup-k8s](https://github.com/Amanbig/manup-k8s)**
 
 ---
 
